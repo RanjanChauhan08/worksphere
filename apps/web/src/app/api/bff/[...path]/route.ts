@@ -68,7 +68,7 @@ async function proxy(req: NextRequest, { params }: { params: Promise<{ path: str
       // @ts-expect-error -- Node fetch needs duplex for streamed request bodies (file uploads)
       duplex: 'half',
       cache: 'no-store',
-      signal: isStream ? req.signal : AbortSignal.timeout(30_000),
+      signal: isStream ? req.signal : AbortSignal.timeout(60_000),
     });
   } catch {
     return NextResponse.json(

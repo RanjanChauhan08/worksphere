@@ -10,12 +10,30 @@ const schema = z.object({
   JWT_ACCESS_SECRET: secret,
   SERVICE_TOKEN_SECRET: secret,
   GITHUB_WEBHOOK_SECRET: z.string().min(16),
-  ANALYTICS_URL: z.string().url().default('http://localhost:8000'),
+  // Accepts a bare host:port (as Render's private-network references give) and adds http://.
+  ANALYTICS_URL: z
+    .string()
+    .default('http://localhost:8000')
+    .transform((v) => (/^https?:\/\//.test(v) ? v : `http://${v}`))
+    .pipe(z.string().url()),
   ATTACHMENTS_DIR: z.string().default('./storage/attachments'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+  // Single-process mode for hosts without background workers or release steps (see render.yaml).
+  RUN_JOBS_IN_API: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  MIGRATE_ON_START: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SEED_DEMO_DATA: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 export type Env = z.infer<typeof schema>;

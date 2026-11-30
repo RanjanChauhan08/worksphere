@@ -12,7 +12,7 @@ export interface TokenPair {
 
 /** Calls the Express API from the server. Times out instead of hanging the page. */
 export async function callApi(path: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
-  const { timeoutMs = 10_000, ...rest } = init;
+  const { timeoutMs = 60_000, ...rest } = init; // generous: free hosting tiers can take ~1 min to wake
   return fetch(`${API_URL()}/api/v1${path}`, { ...rest, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
 }
 

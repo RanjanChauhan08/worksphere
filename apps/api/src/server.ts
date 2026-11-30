@@ -1,10 +1,31 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { pool } from './db/pool.js';
+import { migrate } from './db/migrate.js';
+import { seed } from './db/seed.js';
 import { closeQueues } from './jobs/queues.js';
+import { startJobRunner, type JobRunner } from './jobs/runner.js';
 import { logger } from './lib/logger.js';
 import { closeRedis } from './lib/redis.js';
 import { closeEventStreams } from './modules/events/stream.js';
+
+// Hosts without a release step (for example Render's free plan) can migrate and seed at startup.
+// The migration runner holds an advisory lock, so several instances starting together are safe.
+if (env.MIGRATE_ON_START) {
+  const client = await pool.connect();
+  try {
+    await migrate(client, (m) => logger.info(m));
+  } finally {
+    client.release();
+  }
+}
+if (env.SEED_DEMO_DATA) {
+  await seed();
+  logger.info('demo data seeded (synthetic)');
+}
+
+let runner: JobRunner | null = null;
+if (env.RUN_JOBS_IN_API) runner = await startJobRunner();
 
 const server = createApp().listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));
 server.keepAliveTimeout = 65_000; // longer than the proxy's idle timeout
@@ -16,6 +37,7 @@ async function shutdown(signal: string) {
   force.unref();
   await closeEventStreams();
   server.close(async () => {
+    await runner?.stop();
     await closeQueues();
     await closeRedis();
     await pool.end();

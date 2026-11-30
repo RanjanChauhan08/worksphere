@@ -73,7 +73,7 @@ The API tests need PostgreSQL and Redis (`docker compose up -d db redis`, then c
 - [Data flow](docs/data-flow.md): events, outbox, jobs, live updates, webhooks, analytics
 - [API](docs/api.md): authentication, errors, pagination, idempotency, versioning; [OpenAPI](apps/api/openapi.yaml), [Postman](docs/api/worksphere.postman_collection.json)
 - [Testing strategy](docs/testing-strategy.md)
-- [Deployment](docs/deployment.md): VM, DNS, HTTPS, CI/CD, backups, monitoring
+- [Deployment](docs/deployment.md): Render blueprint (`render.yaml`, free plan) or your own VM with DNS, HTTPS, CI/CD, backups and monitoring
 - [Operations runbook](docs/operations/runbook.md) and [incident response](docs/operations/incident-response.md)
 - [Git workflow](docs/git-workflow.md) and [contributing](CONTRIBUTING.md)
 - [Architecture decision records](docs/adr/)
