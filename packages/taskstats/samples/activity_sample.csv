@@ -1,0 +1,15 @@
+event_id,task_id,project_id,assignee,event_type,occurred_at,due_date
+e1,ACME-1,web,max,created,2026-11-01T09:00:00Z,2026-11-10
+e2,ACME-2,web,priya,created,2026-11-01T10:00:00Z,2026-11-05
+e3,ACME-1,web,max,started,2026-11-02T09:00:00Z,
+e4,ACME-3,app,max,created,2026-11-03T09:00:00Z,2026-11-20
+e5,ACME-1,web,max,completed,2026-11-04T09:00:00Z,
+e5,ACME-1,web,max,completed,2026-11-04T09:00:00Z,
+e6,ACME-2,web,priya,started,2026-11-04T12:00:00Z,
+e7,ACME-2,web,,assigned,2026-11-05T08:00:00Z,
+e8,ACME-2,web,max,assigned,2026-11-05T09:00:00Z,
+e9,ACME-4,app,priya,created,2026-11-06T09:00:00Z,
+e10,ACME-2,web,max,completed,2026-11-08T09:00:00Z,
+e11,ACME-5,app,priya,created,2026-11-07T09:00:00Z,2026-11-15
+e12,ACME-6,app,,created,not-a-date,2026-11-15
+e13,ACME-1,web,max,reopened,2026-11-09T09:00:00Z,2026-11-25

@@ -1,0 +1,61 @@
+{
+  "as_of": "2026-11-30",
+  "input": {
+    "rows": 14,
+    "valid": 13,
+    "invalid": 1,
+    "first_errors": [
+      "line 14: occurred_at is not an ISO-8601 timestamp"
+    ]
+  },
+  "events_processed": 13,
+  "events_ignored": 1,
+  "open_tasks": 4,
+  "assignees": {
+    "max": {
+      "completed": 2,
+      "on_time_rate": 0.5,
+      "completed_late": 1,
+      "reopened": 1,
+      "cycle_time": {
+        "count": 2,
+        "mean_hours": 70.5,
+        "min_hours": 48.0,
+        "p50_hours": 49.65,
+        "p90_hours": 93.0,
+        "max_hours": 93.0
+      },
+      "lead_time": {
+        "count": 2,
+        "mean_hours": 119.5,
+        "min_hours": 72.0,
+        "p50_hours": 77.58,
+        "p90_hours": 151.52,
+        "max_hours": 167.0
+      }
+    }
+  },
+  "overdue": [
+    {
+      "task_id": "ACME-5",
+      "project_id": "app",
+      "assignee": "priya",
+      "due_date": "2026-11-15",
+      "days_overdue": 15
+    },
+    {
+      "task_id": "ACME-3",
+      "project_id": "app",
+      "assignee": "max",
+      "due_date": "2026-11-20",
+      "days_overdue": 10
+    },
+    {
+      "task_id": "ACME-1",
+      "project_id": "web",
+      "assignee": "max",
+      "due_date": "2026-11-25",
+      "days_overdue": 5
+    }
+  ]
+}
