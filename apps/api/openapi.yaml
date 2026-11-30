@@ -1,0 +1,566 @@
+openapi: 3.0.3
+info:
+  title: WorkSphere API
+  version: 1.0.0
+  description: |
+    Multi-tenant project management API.
+
+    **Authentication.** `POST /auth/login` returns a short-lived access token (15 min) and a refresh
+    token. Send the access token as `Authorization: Bearer <token>`. Refresh tokens rotate: each one
+    works once; reusing an old one after 30 seconds revokes the whole session.
+
+    **Tenancy.** Everything under `/orgs/{orgId}` is scoped to one organization. The caller's role is
+    read from the database on every request. Non-members get `404`, not `403`.
+
+    **Errors** always look like `{ "error": { "code", "message", "requestId", "fields"?, "details"? } }`.
+    Stack traces are never returned. Every response carries `X-Request-Id`.
+
+    **Pagination** is keyset-based: pass `page.nextCursor` back as `cursor` (or `before` for timelines).
+
+    **Concurrency.** Task and project updates require the `version` you last read. A stale version gets
+    `409 VERSION_CONFLICT` with the current record in `error.details.current`.
+
+    **Idempotency.** Create endpoints accept an `Idempotency-Key` header; a replay returns the original
+    response with `Idempotent-Replayed: true`.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - { name: Auth }
+  - { name: Platform admin }
+  - { name: Organizations }
+  - { name: Projects }
+  - { name: Tasks }
+  - { name: Collaboration }
+  - { name: Timeline and audit }
+  - { name: Notifications }
+  - { name: Automation }
+  - { name: Integrations }
+  - { name: Analytics }
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: Signed in, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh token
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [refreshToken], properties: { refreshToken: { type: string } } } } } }
+      responses:
+        '200': { description: New token pair, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '401': { description: 'Invalid, expired, revoked, or reused (TOKEN_REUSED revokes the session)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: REFRESH_ALREADY_ROTATED — another request refreshed within the last 30 s, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: End this session
+      description: Works with either a Bearer token or the refresh token in the body.
+      security: [{ bearerAuth: [] }, {}]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { refreshToken: { type: string } } } } } }
+      responses:
+        '200': { description: Logged out }
+  /auth/logout-all:
+    post:
+      tags: [Auth]
+      summary: End every session of the current user
+      responses:
+        '200': { description: Sessions revoked, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { revokedSessions: { type: integer } } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user and memberships
+      responses:
+        '200': { description: The user, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /invitations/accept:
+    post:
+      tags: [Auth]
+      summary: Accept an invitation (creates the account if needed) and sign in
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token, password], properties: { token: { type: string }, name: { type: string }, password: { type: string, minLength: 10 } } } } }
+      responses:
+        '201': { description: Joined and signed in, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '404': { description: INVITATION_INVALID }
+        '409': { description: INVITATION_USED }
+        '410': { description: INVITATION_EXPIRED }
+
+  /admin/organizations:
+    get:
+      tags: [Platform admin]
+      summary: List all tenants
+      parameters: [{ $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/cursor' }]
+      responses:
+        '200': { description: Page of organizations }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Platform admin]
+      summary: Create a tenant and invite its first owner
+      parameters: [{ $ref: '#/components/parameters/idempotencyKey' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, slug, taskKey, ownerEmail], properties: { name: { type: string }, slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }, taskKey: { type: string, pattern: '^[A-Z]{2,6}$' }, ownerEmail: { type: string, format: email } } } } }
+      responses:
+        '201': { description: Created; ownerInvitation.token is shown once }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/failed-jobs:
+    get:
+      tags: [Platform admin]
+      summary: Background jobs that used all their retries
+      responses: { '200': { description: Failed jobs } }
+  /admin/failed-jobs/{id}/retry:
+    post:
+      tags: [Platform admin]
+      summary: Re-enqueue a failed job (safe; processors are idempotent)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Re-enqueued }, '404': { $ref: '#/components/responses/NotFound' } }
+
+  /orgs/{orgId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Organizations]
+      summary: Organization details and the caller's role
+      responses: { '200': { description: Organization }, '404': { $ref: '#/components/responses/NotFound' } }
+  /orgs/{orgId}/members:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Organizations]
+      summary: List members
+      responses: { '200': { description: Members, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Member' } } } } } } } }
+  /orgs/{orgId}/members/{userId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: userId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [Organizations]
+      summary: Change a member's role (owners only; the last owner cannot be demoted)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [role], properties: { role: { $ref: '#/components/schemas/Role' } } } } } }
+      responses: { '200': { description: Updated }, '409': { description: LAST_OWNER } }
+    delete:
+      tags: [Organizations]
+      summary: Remove a member (owners only)
+      responses: { '204': { description: Removed }, '409': { description: LAST_OWNER } }
+  /orgs/{orgId}/invitations:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Organizations]
+      summary: Open invitations (owners only)
+      responses: { '200': { description: Invitations } }
+    post:
+      tags: [Organizations]
+      summary: Invite someone (owners only). The token is returned once.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, role], properties: { email: { type: string, format: email }, role: { $ref: '#/components/schemas/Role' } } } } } }
+      responses: { '201': { description: Invitation with one-time token }, '409': { description: ALREADY_MEMBER or ALREADY_EXISTS } }
+  /orgs/{orgId}/invitations/{invitationId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete:
+      tags: [Organizations]
+      summary: Revoke an invitation
+      responses: { '204': { description: Revoked }, '404': { $ref: '#/components/responses/NotFound' } }
+  /orgs/{orgId}/teams:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get: { tags: [Organizations], summary: List teams, responses: { '200': { description: Teams } } }
+    post:
+      tags: [Organizations]
+      summary: Create a team (owners only)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, minLength: 2 } } } } } }
+      responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict' } }
+  /orgs/{orgId}/teams/{teamId}/members:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [Organizations]
+      summary: Add a member to a team (must belong to the organization)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, format: uuid } } } } } }
+      responses: { '204': { description: Added }, '422': { description: INVALID_REFERENCE } }
+  /orgs/{orgId}/teams/{teamId}/members/{userId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }, { name: userId, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete: { tags: [Organizations], summary: Remove a team member, responses: { '204': { description: Removed } } }
+
+  /orgs/{orgId}/projects:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Projects]
+      summary: List projects with task counts
+      parameters:
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/cursor' }
+        - { name: status, in: query, schema: { type: string, enum: [active, on_hold, completed, archived] } }
+        - { name: q, in: query, description: Name contains, schema: { type: string } }
+      responses: { '200': { description: Page of projects, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPage' } } } } }
+    post:
+      tags: [Projects]
+      summary: Create a project (owners and project managers)
+      parameters: [{ $ref: '#/components/parameters/idempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateProject' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Project' } } } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /orgs/{orgId}/projects/{projectId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/projectId' }]
+    get: { tags: [Projects], summary: Get a project, responses: { '200': { description: Project }, '404': { $ref: '#/components/responses/NotFound' } } }
+    patch:
+      tags: [Projects]
+      summary: Update a project (requires the current version)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer }, name: { type: string }, description: { type: string }, priority: { $ref: '#/components/schemas/Priority' }, status: { type: string, enum: [active, on_hold, completed, archived] }, dueDate: { type: string, format: date, nullable: true } } } } } }
+      responses: { '200': { description: Updated }, '409': { $ref: '#/components/responses/VersionConflict' } }
+  /orgs/{orgId}/projects/{projectId}/milestones:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/projectId' }]
+    get: { tags: [Projects], summary: List milestones with progress, responses: { '200': { description: Milestones } } }
+    post:
+      tags: [Projects]
+      summary: Add a milestone
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, dueDate: { type: string, format: date, nullable: true } } } } } }
+      responses: { '201': { description: Created } }
+  /orgs/{orgId}/milestones/{milestoneId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: milestoneId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [Projects]
+      summary: Update a milestone
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, dueDate: { type: string, format: date, nullable: true }, status: { type: string, enum: [open, done] } } } } } }
+      responses: { '200': { description: Updated } }
+
+  /orgs/{orgId}/tasks:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Tasks]
+      summary: List and filter tasks
+      parameters:
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/cursor' }
+        - { name: projectId, in: query, schema: { type: string, format: uuid } }
+        - { name: assigneeId, in: query, description: 'A user id, or "me"', schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TaskStatus' } }
+        - { name: parentTaskId, in: query, schema: { type: string, format: uuid } }
+        - { name: overdue, in: query, schema: { type: boolean } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: Page of tasks, content: { application/json: { schema: { $ref: '#/components/schemas/TaskPage' } } } } }
+  /orgs/{orgId}/projects/{projectId}/tasks:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/projectId' }]
+    post:
+      tags: [Tasks]
+      summary: Create a task or subtask
+      description: Members may only assign tasks to themselves. Subtasks are one level deep.
+      parameters: [{ $ref: '#/components/parameters/idempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateTask' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Task' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'INVALID_ASSIGNEE, INVALID_PARENT, INVALID_MILESTONE or PROJECT_ARCHIVED' }
+  /orgs/{orgId}/tasks/{taskId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/taskId' }]
+    get: { tags: [Tasks], summary: Get a task with subtasks and counts, responses: { '200': { description: Task }, '404': { $ref: '#/components/responses/NotFound' } } }
+    patch:
+      tags: [Tasks]
+      summary: Update a task (optimistic concurrency)
+      description: 'Status follows a state machine: todo → in_progress | done; in_progress → todo | in_review | done; in_review → in_progress | done; done → in_progress.'
+      parameters: [{ name: If-Match, in: header, required: false, description: 'Optional; must equal the body version, e.g. "3"', schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpdateTask' } } } }
+      responses:
+        '200': { description: Updated; ETag carries the new version }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/VersionConflict' }
+        '422': { description: 'INVALID_TRANSITION, INVALID_ASSIGNEE or INVALID_MILESTONE' }
+    delete:
+      tags: [Tasks]
+      summary: Delete a task (owners and project managers)
+      responses: { '204': { description: Deleted }, '403': { $ref: '#/components/responses/Forbidden' } }
+
+  /orgs/{orgId}/tasks/{taskId}/comments:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/taskId' }]
+    get: { tags: [Collaboration], summary: List comments, responses: { '200': { description: Comments } } }
+    post:
+      tags: [Collaboration]
+      summary: Add a comment
+      parameters: [{ $ref: '#/components/parameters/idempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 5000 } } } } } }
+      responses: { '201': { description: Created } }
+  /orgs/{orgId}/comments/{commentId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: commentId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [Collaboration]
+      summary: Edit your own comment
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string } } } } } }
+      responses: { '200': { description: Edited }, '403': { $ref: '#/components/responses/Forbidden' } }
+    delete: { tags: [Collaboration], summary: Delete a comment (author or owner; soft delete), responses: { '204': { description: Deleted } } }
+  /orgs/{orgId}/tasks/{taskId}/attachments:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/taskId' }]
+    get: { tags: [Collaboration], summary: List attachments, responses: { '200': { description: Attachments } } }
+    post:
+      tags: [Collaboration]
+      summary: Upload a file (max 10 MB; PDF, images, text, CSV, Office, ZIP)
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
+      responses: { '201': { description: Uploaded }, '413': { description: FILE_TOO_LARGE }, '415': { description: UNSUPPORTED_FILE_TYPE } }
+  /orgs/{orgId}/attachments/{attachmentId}/download:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get: { tags: [Collaboration], summary: Download a file, responses: { '200': { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } } } }
+
+  /orgs/{orgId}/activity:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Timeline and audit]
+      summary: Activity timeline, newest first
+      parameters:
+        - { name: projectId, in: query, schema: { type: string, format: uuid } }
+        - { name: taskId, in: query, schema: { type: string, format: uuid } }
+        - { name: before, in: query, description: Cursor (an activity id), schema: { type: integer } }
+        - { $ref: '#/components/parameters/limit' }
+      responses: { '200': { description: Activity } }
+  /orgs/{orgId}/audit:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Timeline and audit]
+      summary: Audit log (owners and auditors; append-only)
+      parameters:
+        - { name: action, in: query, description: 'Prefix, for example task.', schema: { type: string } }
+        - { name: entityType, in: query, schema: { type: string } }
+        - { name: actorId, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: before, in: query, schema: { type: integer } }
+        - { $ref: '#/components/parameters/limit' }
+      responses: { '200': { description: Audit events }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /orgs/{orgId}/events/stream:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Timeline and audit]
+      summary: Live activity (Server-Sent Events)
+      description: 'Sends "activity" events. Reconnect with Last-Event-ID to replay missed events.'
+      responses: { '200': { description: text/event-stream } }
+
+  /orgs/{orgId}/notifications:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get:
+      tags: [Notifications]
+      summary: My notifications
+      parameters: [{ name: unread, in: query, schema: { type: boolean } }, { $ref: '#/components/parameters/limit' }]
+      responses: { '200': { description: Notifications } }
+  /orgs/{orgId}/notifications/unread-count:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get: { tags: [Notifications], summary: Unread count, responses: { '200': { description: Count } } }
+  /orgs/{orgId}/notifications/{notificationId}/read:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post: { tags: [Notifications], summary: Mark one as read, responses: { '204': { description: Marked } } }
+  /orgs/{orgId}/notifications/read-all:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    post: { tags: [Notifications], summary: Mark all as read, responses: { '200': { description: Count marked } } }
+
+  /orgs/{orgId}/workflow-rules:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get: { tags: [Automation], summary: List rules, responses: { '200': { description: Rules } } }
+    post:
+      tags: [Automation]
+      summary: Create a rule
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowRule' } } } }
+      responses: { '201': { description: Created }, '422': { description: INVALID_ASSIGNEE } }
+  /orgs/{orgId}/workflow-rules/{ruleId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: ruleId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [Automation]
+      summary: Enable or disable a rule
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      responses: { '200': { description: Updated } }
+    delete: { tags: [Automation], summary: Delete a rule, responses: { '204': { description: Deleted } } }
+  /orgs/{orgId}/webhooks:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get: { tags: [Integrations], summary: List outgoing webhooks (owners), responses: { '200': { description: Endpoints } } }
+    post:
+      tags: [Integrations]
+      summary: Register an outgoing webhook; the signing secret is returned once
+      description: |
+        Deliveries are POSTed with `X-WorkSphere-Signature: sha256=HMAC(secret, "<timestamp>.<body>")`,
+        `X-WorkSphere-Timestamp` and `X-WorkSphere-Delivery` (use it to ignore duplicates). Failed deliveries
+        retry with exponential backoff; 4xx answers (except 408/429) stop retries.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url, events], properties: { url: { type: string, format: uri }, events: { type: array, items: { type: string, enum: [project.created, project.updated, milestone.created, task.created, task.updated, task.status_changed, task.assigned, task.deleted, comment.created, attachment.added] } } } } } } }
+      responses: { '201': { description: Created with secret } }
+  /orgs/{orgId}/webhooks/{endpointId}:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: endpointId, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete: { tags: [Integrations], summary: Remove a webhook, responses: { '204': { description: Removed } } }
+  /orgs/{orgId}/webhooks/{endpointId}/deliveries:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: endpointId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get: { tags: [Integrations], summary: Recent delivery attempts, responses: { '200': { description: Deliveries } } }
+  /integrations/github/{orgSlug}:
+    post:
+      tags: [Integrations]
+      summary: Inbound GitHub webhook (push events link commits; "Fixes KEY-12" closes the task)
+      security: []
+      parameters:
+        - { name: orgSlug, in: path, required: true, schema: { type: string } }
+        - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
+        - { name: X-GitHub-Delivery, in: header, required: true, description: Stored; a redelivery is ignored, schema: { type: string } }
+        - { name: X-GitHub-Event, in: header, required: true, schema: { type: string } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { '200': { description: Processed or duplicate }, '401': { description: INVALID_SIGNATURE } }
+
+  /orgs/{orgId}/analytics/projects/{projectId}/health:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { $ref: '#/components/parameters/projectId' }]
+    get: { tags: [Analytics], summary: Project health (computed by the FastAPI service), responses: { '200': { description: Health }, '503': { $ref: '#/components/responses/AnalyticsUnavailable' } } }
+  /orgs/{orgId}/analytics/workload:
+    parameters: [{ $ref: '#/components/parameters/orgId' }]
+    get: { tags: [Analytics], summary: Open work per person, responses: { '200': { description: Workload }, '503': { $ref: '#/components/responses/AnalyticsUnavailable' } } }
+  /orgs/{orgId}/analytics/cycle-time:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 30 } }]
+    get: { tags: [Analytics], summary: Start-to-done time, responses: { '200': { description: Cycle time }, '503': { $ref: '#/components/responses/AnalyticsUnavailable' } } }
+  /orgs/{orgId}/analytics/delivery:
+    parameters: [{ $ref: '#/components/parameters/orgId' }, { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 30 } }]
+    get: { tags: [Analytics], summary: Throughput and on-time rate, responses: { '200': { description: Delivery }, '503': { $ref: '#/components/responses/AnalyticsUnavailable' } } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    orgId: { name: orgId, in: path, required: true, schema: { type: string, format: uuid } }
+    projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    taskId: { name: taskId, in: path, required: true, schema: { type: string, format: uuid } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+    cursor: { name: cursor, in: query, schema: { type: string } }
+    idempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$' } }
+  responses:
+    ValidationError: { description: VALIDATION_ERROR with field messages, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthenticated: { description: Not signed in or session ended, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Role does not allow this, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found (also returned for other tenants' records), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: ALREADY_EXISTS, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    VersionConflict: { description: VERSION_CONFLICT; error.details.current holds the latest record, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited: { description: Too many attempts; see Retry-After, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    AnalyticsUnavailable: { description: ANALYTICS_UNAVAILABLE after retries, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string }
+            requestId: { type: string }
+            fields: { type: object, additionalProperties: { type: array, items: { type: string } } }
+            details: { type: object }
+    Role: { type: string, enum: [org_owner, project_manager, member, auditor] }
+    Priority: { type: string, enum: [low, medium, high] }
+    TaskStatus: { type: string, enum: [todo, in_progress, in_review, done] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email, example: pm@acme.test }, password: { type: string, example: Password123! } }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        isPlatformAdmin: { type: boolean }
+        memberships: { type: array, items: { type: object, properties: { orgId: { type: string, format: uuid }, orgName: { type: string }, role: { $ref: '#/components/schemas/Role' } } } }
+    TokenResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            accessToken: { type: string }
+            refreshToken: { type: string }
+            expiresIn: { type: integer, example: 900 }
+            user: { $ref: '#/components/schemas/User' }
+    Member: { type: object, properties: { userId: { type: string, format: uuid }, name: { type: string }, email: { type: string }, role: { $ref: '#/components/schemas/Role' } } }
+    CreateProject:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 100 }
+        description: { type: string, maxLength: 500 }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueDate: { type: string, format: date, nullable: true }
+        teamId: { type: string, format: uuid, nullable: true }
+    Project:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [active, on_hold, completed, archived] }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueDate: { type: string, format: date, nullable: true }
+        taskCount: { type: integer }
+        doneCount: { type: integer }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+    ProjectPage: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Project' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    PageInfo: { type: object, properties: { nextCursor: { type: string, nullable: true } } }
+    CreateTask:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        priority: { $ref: '#/components/schemas/Priority' }
+        assigneeId: { type: string, format: uuid, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        milestoneId: { type: string, format: uuid, nullable: true }
+        parentTaskId: { type: string, format: uuid, nullable: true }
+    UpdateTask:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, description: The version you last read }
+        title: { type: string }
+        description: { type: string }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        assigneeId: { type: string, format: uuid, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        milestoneId: { type: string, format: uuid, nullable: true }
+    Task:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, example: ACME-12 }
+        number: { type: integer }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        parentTaskId: { type: string, format: uuid, nullable: true }
+        title: { type: string }
+        description: { type: string }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        assigneeId: { type: string, format: uuid, nullable: true }
+        assigneeName: { type: string, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        version: { type: integer }
+    TaskPage: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Task' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    WorkflowRule:
+      type: object
+      required: [name, trigger, actions]
+      properties:
+        name: { type: string }
+        trigger: { type: string, enum: [task.created, task.status_changed] }
+        conditions: { type: object, properties: { fromStatus: { $ref: '#/components/schemas/TaskStatus' }, toStatus: { $ref: '#/components/schemas/TaskStatus' }, priority: { $ref: '#/components/schemas/Priority' }, projectId: { type: string, format: uuid } } }
+        actions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: { type: string, enum: [assign, set_priority, set_status, notify, add_comment] }
+              userId: { type: string, format: uuid }
+              priority: { $ref: '#/components/schemas/Priority' }
+              status: { $ref: '#/components/schemas/TaskStatus' }
+              body: { type: string }
+        enabled: { type: boolean }
