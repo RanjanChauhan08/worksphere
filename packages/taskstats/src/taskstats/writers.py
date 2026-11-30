@@ -1,4 +1,7 @@
-"""Report writers. Files are written to a temporary name and renamed, so a crash never leaves half a report."""
+"""Report writers. Files are written to a temporary name and renamed, so a crash never leaves half a report.
+
+CSV uses "\n" line endings on every platform, so reports are byte-identical on Windows, macOS and Linux.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +36,7 @@ def write_csv(report: Report, out_dir: Path) -> list[Path]:
     productivity = out_dir / "productivity.csv"
     tmp = _atomic(productivity)
     with tmp.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(PRODUCTIVITY_COLUMNS)
         for name, s in report.assignees.items():
             c, lt = s["cycle_time"], s["lead_time"]  # type: ignore[index]
@@ -56,7 +59,7 @@ def write_csv(report: Report, out_dir: Path) -> list[Path]:
     overdue = out_dir / "overdue.csv"
     tmp = _atomic(overdue)
     with tmp.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["task_id", "project_id", "assignee", "due_date", "days_overdue"])
+        w = csv.DictWriter(f, fieldnames=["task_id", "project_id", "assignee", "due_date", "days_overdue"], lineterminator="\n")
         w.writeheader()
         w.writerows(report.overdue)
     os.replace(tmp, overdue)

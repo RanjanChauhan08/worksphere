@@ -21,3 +21,4 @@ backups/
 infra/nginx/acme/
 pw-local.config.ts
 !evidence/test-results/
+dump.rdb
