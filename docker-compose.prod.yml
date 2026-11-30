@@ -1,0 +1,70 @@
+# Production overrides: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Images come from GitHub Container Registry (built by .github/workflows/deploy.yml).
+# Only nginx is reachable from the internet (80/443); the database and Redis have no public ports.
+services:
+  db:
+    ports: !reset []
+    restart: always
+  redis:
+    ports: !reset []
+    restart: always
+  migrate:
+    image: ghcr.io/${GHCR_OWNER}/worksphere-api:${IMAGE_TAG:-latest}
+    build: !reset null
+  api:
+    image: ghcr.io/${GHCR_OWNER}/worksphere-api:${IMAGE_TAG:-latest}
+    build: !reset null
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+    deploy:
+      resources: { limits: { memory: 512M } }
+    restart: always
+  worker:
+    image: ghcr.io/${GHCR_OWNER}/worksphere-api:${IMAGE_TAG:-latest}
+    build: !reset null
+    environment:
+      NODE_ENV: production
+    deploy:
+      resources: { limits: { memory: 384M } }
+    restart: always
+  analytics:
+    image: ghcr.io/${GHCR_OWNER}/worksphere-analytics:${IMAGE_TAG:-latest}
+    build: !reset null
+    deploy:
+      resources: { limits: { memory: 256M } }
+    restart: always
+  web:
+    image: ghcr.io/${GHCR_OWNER}/worksphere-web:${IMAGE_TAG:-latest}
+    build: !reset null
+    ports: !reset []
+    environment:
+      SHOW_DEMO_ACCOUNTS: "false"
+    restart: always
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./infra/nginx/acme:/var/www/acme:ro
+    environment:
+      DOMAIN: ${DOMAIN}
+    depends_on: [web, api]
+    restart: always
+
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-worksphere}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-worksphere}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - ./infra/scripts:/scripts:ro
+      - ./backups:/backups
+    depends_on: [db]
+    restart: always
