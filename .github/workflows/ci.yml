@@ -126,9 +126,9 @@ jobs:
           cp .env.example .env
           docker compose config -q
           docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: apps/api, push: false, tags: worksphere-api:ci, cache-from: type=gha, cache-to: "type=gha,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: apps/web, push: false, tags: worksphere-web:ci, cache-from: type=gha, cache-to: "type=gha,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: ., file: services/analytics/Dockerfile, push: false, tags: worksphere-analytics:ci }
