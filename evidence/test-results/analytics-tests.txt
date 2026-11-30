@@ -1,0 +1,29 @@
+All checks passed!
+12 files already formatted
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/claude/worksphere/services/analytics
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.13.5, anyio-4.15.1, cov-7.1.0
+collected 16 items
+
+tests/test_analytics.py ......                                           [ 37%]
+tests/test_api.py ..........                                             [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name               Stmts   Miss  Cover
+--------------------------------------
+app/__init__.py        0      0   100%
+app/analytics.py      82      1    99%
+app/auth.py           17      0   100%
+app/config.py         14      0   100%
+app/errors.py          4      0   100%
+app/logging.py        21      0   100%
+app/main.py           91      1    99%
+app/schemas.py        36      1    97%
+--------------------------------------
+TOTAL                265      3    99%
+============================== 16 passed in 1.07s ==============================

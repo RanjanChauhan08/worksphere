@@ -1,0 +1,147 @@
+
+ RUN  v3.2.7 /home/claude/worksphere/apps/web
+      Coverage enabled with v8
+
+ ✓ tests/components/CreateProjectForm.test.tsx > CreateProjectForm > validates the name before calling the API 165ms
+ ✓ tests/components/CreateProjectForm.test.tsx > CreateProjectForm > posts to the proxy with an idempotency key, then shows success and resets 105ms
+ ✓ tests/components/CreateProjectForm.test.tsx > CreateProjectForm > shows server field errors next to the field 93ms
+ ✓ tests/components/CreateProjectForm.test.tsx > CreateProjectForm > shows the permission error returned by the server 77ms
+ ✓ tests/components/TaskEditor.test.tsx > TaskEditor > offers only status moves the server allows 51ms
+ ✓ tests/components/TaskEditor.test.tsx > TaskEditor > sends the version it started from 204ms
+ ✓ tests/components/TaskEditor.test.tsx > TaskEditor > CAPSTONE: on a version conflict it shows the other person's change instead of overwriting it 89ms
+ ✓ tests/components/TaskEditor.test.tsx > TaskEditor > CAPSTONE: "keep my changes" re-applies only my edits on top of the newer version 88ms
+ ✓ tests/components/TaskEditor.test.tsx > TaskEditor > is read-only for auditors 8ms
+ ✓ tests/components/LoginForm.test.tsx > LoginForm > shows field errors and does not call the API when empty 142ms
+ ✓ tests/components/LoginForm.test.tsx > LoginForm > redirects to the role home on success 175ms
+ ✓ tests/components/LoginForm.test.tsx > LoginForm > shows the server message for wrong credentials 134ms
+ ✓ tests/components/LoginForm.test.tsx > LoginForm > shows a safe message when the network fails 105ms
+ ✓ tests/components/SideNav.test.tsx > SideNav > renders a labelled navigation with the role items 82ms
+ ✓ tests/components/SideNav.test.tsx > SideNav > marks only the current page with aria-current 17ms
+ ✓ tests/components/SideNav.test.tsx > SideNav > does not leak other roles’ links 10ms
+ ✓ tests/unit/roles.test.ts > role-based route access > platform_admin → /admin allowed=true 1ms
+ ✓ tests/unit/roles.test.ts > role-based route access > platform_admin → /admin/jobs allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > platform_admin → /member allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > platform_admin → /projects/x allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > org_owner → /owner/teams allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > org_owner → /admin allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > project_manager → /manager/projects/new allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > project_manager → /owner allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > member → /member/projects allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > member → /manager allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > member → /tasks/abc allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > auditor → /auditor allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > auditor → /owner/members allowed=false 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > auditor → /notifications allowed=true 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > does not treat look-alike paths as part of a section 0ms
+ ✓ tests/unit/roles.test.ts > role-based route access > leaves public pages unprotected 0ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > forwards the access token from the cookie as a Bearer header 17ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > refreshes an expired access token and sets new cookies 6ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > returns 401 and clears cookies when the session is over 2ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > blocks cross-site state-changing requests (CSRF) 2ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > only proxies known API areas 1ms
+ ✓ tests/api/bff-route.test.ts > BFF proxy > returns a safe 503 when the API is down 2ms
+ ✓ tests/api/login-route.test.ts > POST /api/auth/login (calls the Express API) > returns 400 for malformed JSON without calling the API 17ms
+ ✓ tests/api/login-route.test.ts > POST /api/auth/login (calls the Express API) > validates input first 5ms
+ ✓ tests/api/login-route.test.ts > POST /api/auth/login (calls the Express API) > stores both tokens in httpOnly cookies and returns the role home 15ms
+ ✓ tests/api/login-route.test.ts > POST /api/auth/login (calls the Express API) > passes through the API's safe error for wrong credentials 4ms
+ ✓ tests/api/login-route.test.ts > POST /api/auth/login (calls the Express API) > returns 503 when the API cannot be reached 1ms
+ ✓ tests/api/middleware.test.ts > middleware > sends anonymous users to login 7ms
+ ✓ tests/api/middleware.test.ts > middleware > rotates an expired session before showing the page 7ms
+ ✓ tests/api/middleware.test.ts > middleware > blocks other roles' sections 2ms
+ ✓ tests/api/middleware.test.ts > middleware > lets a signed-in user skip the login page 1ms
+ ✓ tests/unit/session.test.ts > access token verification > reads the role and organization from an API token 7ms
+ ✓ tests/unit/session.test.ts > access token verification > treats platform admins as admins with no organization 1ms
+ ✓ tests/unit/session.test.ts > access token verification > rejects missing, tampered, expired and foreign tokens 2ms
+ ✓ tests/unit/session.test.ts > access token verification > rejects an unknown role and users with no organization 1ms
+ ✓ tests/unit/session.test.ts > safeNext > only allows same-site relative paths 0ms
+
+ Test Files  9 passed (9)
+      Tests  52 passed (52)
+   Start at  15:49:38
+   Duration  8.08s (transform 375ms, setup 453ms, collect 1.21s, tests 1.66s, environment 1.77s, prepare 739ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   32.53 |    78.69 |   83.16 |   32.53 |                   
+ src               |      92 |       75 |     100 |      92 |                   
+  middleware.ts    |      92 |       75 |     100 |      92 | 26-27             
+ src/app           |       0 |    33.33 |   33.33 |       0 |                   
+  error.tsx        |       0 |      100 |     100 |       0 | 3-17              
+  loading.tsx      |       0 |        0 |       0 |       0 | 1-7               
+  not-found.tsx    |       0 |        0 |       0 |       0 | 1-12              
+ .../accept-invite |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-27              
+ ...api/auth/login |     100 |    83.33 |     100 |     100 |                   
+  route.ts         |     100 |    83.33 |     100 |     100 | 27-34             
+ ...pi/auth/logout |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-18              
+ ...i/auth/refresh |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-18              
+ .../bff/[...path] |     100 |    82.35 |     100 |     100 |                   
+  route.ts         |     100 |    82.35 |     100 |     100 | 58,67-71,85-86    
+ ...omponents/auth |   37.73 |      100 |     100 |   37.73 |                   
+  ...nviteForm.tsx |       0 |      100 |     100 |       0 | 3-52              
+  LoginForm.tsx    |     100 |      100 |     100 |     100 |                   
+  LogoutButton.tsx |       0 |      100 |     100 |       0 | 3-28              
+ ...omponents/data |       0 |      100 |     100 |       0 |                   
+  ActivityFeed.tsx |       0 |      100 |     100 |       0 | 3-37              
+  AuditLog.tsx     |       0 |      100 |     100 |       0 | 3-147             
+  FailedJobs.tsx   |       0 |      100 |     100 |       0 | 3-60              
+  MembersPanel.tsx |       0 |      100 |     100 |       0 | 3-141             
+  ...tionsList.tsx |       0 |      100 |     100 |       0 | 3-78              
+  ...ionsAdmin.tsx |       0 |      100 |     100 |       0 | 3-149             
+  ...ealthCard.tsx |       0 |      100 |     100 |       0 | 3-55              
+  TeamsPanel.tsx   |       0 |      100 |     100 |       0 | 3-103             
+  WorkloadCard.tsx |       0 |      100 |     100 |       0 | 3-63              
+ ...mponents/forms |     100 |    93.75 |     100 |     100 |                   
+  Field.tsx        |     100 |      100 |     100 |     100 |                   
+  FormAlert.tsx    |     100 |      100 |     100 |     100 |                   
+  SubmitButton.tsx |     100 |       75 |     100 |     100 | 15                
+ ...ponents/layout |   22.22 |    88.88 |      75 |   22.22 |                   
+  AppShell.tsx     |       0 |        0 |       0 |       0 | 1-50              
+  HeaderStatus.tsx |       0 |      100 |     100 |       0 | 3-39              
+  PageHeader.tsx   |       0 |      100 |     100 |       0 | 3-13              
+  SideNav.tsx      |     100 |      100 |     100 |     100 |                   
+ ...nents/projects |   31.57 |    84.21 |     100 |   31.57 |                   
+  ...ojectForm.tsx |     100 |    82.35 |     100 |     100 | 70,73,84          
+  ...ectDetail.tsx |       0 |      100 |     100 |       0 | 3-120             
+  ProjectsList.tsx |       0 |      100 |     100 |       0 | 3-83              
+ ...ents/providers |   44.11 |    66.66 |     100 |   44.11 |                   
+  Providers.tsx    |       0 |      100 |     100 |       0 | 3-24              
+  ...onContext.tsx |     100 |       60 |     100 |     100 | 23,29             
+ ...mponents/tasks |   31.15 |    72.91 |   88.23 |   31.15 |                   
+  Attachments.tsx  |       0 |      100 |     100 |       0 | 3-97              
+  Comments.tsx     |       0 |      100 |     100 |       0 | 3-91              
+  ...eTaskForm.tsx |       0 |      100 |     100 |       0 | 3-110             
+  TaskDetail.tsx   |       0 |      100 |     100 |       0 | 3-79              
+  TaskEditor.tsx   |   97.77 |    69.76 |   83.33 |   97.77 | 39-41,66          
+  TaskTable.tsx    |       0 |      100 |     100 |       0 | 3-85              
+ src/components/ui |       0 |       75 |      75 |       0 |                   
+  Badge.tsx        |       0 |      100 |     100 |       0 | 3-17              
+  Card.tsx         |       0 |      100 |     100 |       0 | 3-10              
+  EmptyState.tsx   |       0 |        0 |       0 |       0 | 1-8               
+  QueryState.tsx   |       0 |      100 |     100 |       0 | 2-16              
+ src/hooks         |   29.03 |      100 |     100 |   29.03 |                   
+  ...iveUpdates.ts |       0 |      100 |     100 |       0 | 3-29              
+  useMembers.ts    |     100 |      100 |     100 |     100 |                   
+ src/lib           |   75.24 |    68.75 |      80 |   75.24 |                   
+  api-client.ts    |     100 |    83.33 |     100 |     100 | 23                
+  bff.ts           |   94.73 |    52.63 |     100 |   94.73 | 44-45             
+  demo-accounts.ts |       0 |      100 |     100 |       0 | 4-11              
+  form-errors.ts   |     100 |       75 |     100 |     100 | 6                 
+  format.ts        |   30.35 |      100 |       0 |   30.35 | ...26,29-31,34-63 
+  http.ts          |     100 |      100 |     100 |     100 |                   
+  navigation.ts    |     100 |      100 |     100 |     100 |                   
+  types.ts         |       0 |        0 |       0 |       0 |                   
+  upstream.ts      |   94.59 |    63.63 |     100 |   94.59 | 43-44             
+ src/lib/auth      |   81.13 |    84.31 |    90.9 |   81.13 |                   
+  roles.ts         |     100 |      100 |     100 |     100 |                   
+  ...er-session.ts |       0 |        0 |       0 |       0 | 1-26              
+  session.ts       |     100 |    79.41 |     100 |     100 | 31,43-44,52-59    
+ ...lib/validation |   48.14 |    33.33 |       0 |   48.14 |                   
+  auth.ts          |     100 |      100 |     100 |     100 |                   
+  project.ts       |   61.53 |       50 |       0 |   61.53 | 5-9               
+  task.ts          |       0 |        0 |       0 |       0 | 1-13              
+-------------------|---------|----------|---------|---------|-------------------

@@ -1,0 +1,221 @@
+
+ RUN  v3.2.7 /home/claude/worksphere/apps/api
+      Coverage enabled with v8
+
+ ✓ tests/api/auth.test.ts > login > returns tokens, the user and their memberships 173ms
+ ✓ tests/api/auth.test.ts > login > rejects bad input with field errors 8ms
+ ✓ tests/api/auth.test.ts > login > gives the same answer for a wrong password and an unknown email 238ms
+ ✓ tests/api/auth.test.ts > login > rejects malformed JSON safely 7ms
+ ✓ tests/api/auth.test.ts > login > rate-limits repeated attempts for one email 1211ms
+ ✓ tests/api/auth.test.ts > access tokens > protects endpoints and rejects forged or expired tokens 16ms
+ ✓ tests/api/auth.test.ts > refresh-token rotation > issues a new pair and the old refresh token stops working 154ms
+ ✓ tests/api/auth.test.ts > refresh-token rotation > revokes the whole session when an old refresh token is reused later (theft) 155ms
+ ✓ tests/api/auth.test.ts > refresh-token rotation > rejects an unknown refresh token 5ms
+ ✓ tests/api/auth.test.ts > logout and revocation > logout ends the session immediately, even for an unexpired access token 143ms
+ ✓ tests/api/auth.test.ts > logout and revocation > logout-all revokes every session of the user 256ms
+ ✓ tests/api/integrations.test.ts > GitHub inbound webhook > rejects a missing or wrong signature 24ms
+ ✓ tests/api/integrations.test.ts > GitHub inbound webhook > links commits, closes "Fixes" references, and ignores a redelivery 279ms
+ ✓ tests/api/integrations.test.ts > GitHub inbound webhook > answers ping events and unknown organizations safely 8ms
+ ✓ tests/api/integrations.test.ts > analytics service calls > sends a short-lived service token scoped to the org 29ms
+ ✓ tests/api/integrations.test.ts > analytics service calls > retries a transient failure 235ms
+ ✓ tests/api/integrations.test.ts > analytics service calls > returns a safe 503 when the service is down, and members cannot read analytics 491ms
+ ✓ tests/api/tasks.test.ts > creating tasks > gives each task the next per-organization key and records activity 164ms
+ ✓ tests/api/tasks.test.ts > creating tasks > never hands out the same number to concurrent creates 121ms
+ ✓ tests/api/tasks.test.ts > creating tasks > lets a member create a task for themselves but not assign it to others 134ms
+ ✓ tests/api/tasks.test.ts > creating tasks > auditors are read-only 128ms
+ ✓ tests/api/tasks.test.ts > creating tasks > rejects an assignee from outside the organization 9ms
+ ✓ tests/api/tasks.test.ts > creating tasks > supports one level of subtasks 42ms
+ ✓ tests/api/tasks.test.ts > updating tasks > follows the status state machine and sets completion time 32ms
+ ✓ tests/api/tasks.test.ts > updating tasks > CAPSTONE: two people saving the same version at the same time cannot silently overwrite each other 145ms
+ ✓ tests/api/tasks.test.ts > updating tasks > members may edit only their own tasks 49ms
+ ✓ tests/api/tasks.test.ts > updating tasks > requires a version and checks If-Match agrees with it 25ms
+ ✓ tests/api/tasks.test.ts > updating tasks > returns 404 for a task that does not exist 7ms
+ ✓ tests/api/tasks.test.ts > listing and deleting tasks > filters by assignee "me" and by overdue 16ms
+ ✓ tests/api/tasks.test.ts > listing and deleting tasks > only owners and managers can delete, and deletion is audited 32ms
+ ✓ tests/api/collaboration.test.ts > comments > anyone in the org can comment; only the author can edit 292ms
+ ✓ tests/api/collaboration.test.ts > comments > an owner can delete any comment; it disappears from the list 125ms
+ ✓ tests/api/collaboration.test.ts > comments > rejects an empty comment 15ms
+ ✓ tests/api/collaboration.test.ts > attachments > uploads, lists and downloads a file safely 34ms
+ ✓ tests/api/collaboration.test.ts > attachments > rejects disallowed types, oversize files and other tenants 171ms
+ ✓ tests/api/collaboration.test.ts > milestones and teams > a manager adds a milestone; a member cannot 24ms
+ ✓ tests/api/collaboration.test.ts > milestones and teams > only real members can be added to a team 19ms
+ ✓ tests/api/collaboration.test.ts > notifications API > lists and marks notifications read for the current user only 20ms
+ ✓ tests/api/jobs.test.ts > outbox dispatcher > enqueues each undispatched event once and marks it dispatched 192ms
+ ✓ tests/api/jobs.test.ts > job ids after a database restore > differ for a reused event id, so new events are never mistaken for old jobs 1ms
+ ✓ tests/api/jobs.test.ts > notifications from events > CAPSTONE: processing the same event twice (a job retry) does not duplicate notifications 21ms
+ ✓ tests/api/jobs.test.ts > notifications from events > notifies owners when someone joins 6ms
+ ✓ tests/api/jobs.test.ts > workflow rules > runs a matching rule exactly once per event and ignores its own changes 215ms
+ ✓ tests/api/jobs.test.ts > workflow rules > rejects rules that name users from other organizations 8ms
+ ✓ tests/api/jobs.test.ts > webhooks > delivers a signed payload once, and the receiver can verify it 63ms
+ ✓ tests/api/jobs.test.ts > webhooks > retries server errors but gives up immediately on client errors 50ms
+ ✓ tests/api/jobs.test.ts > webhooks > only owners manage webhooks and the URL is validated 10ms
+ ✓ tests/api/jobs.test.ts > failed jobs and recovery > records a job that used all retries and lets an admin retry it 130ms
+ ✓ tests/api/jobs.test.ts > overdue scan > notifies each overdue assignee once per due date 3ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > a member of one organization cannot see another one (404, not 403) 150ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > lists only the caller's own projects 122ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > cannot reach another tenant's record through its own org URL 111ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > the database itself rejects a task whose project belongs to another tenant 5ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > platform admins manage tenants but cannot read tenant work data 202ms
+ ✓ tests/api/tenancy.test.ts > tenant isolation > rejects a malformed org id without leaking details 4ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > a platform admin creates a tenant and its first owner joins by invitation 345ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > validates tenant details 7ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > owners invite; members cannot; existing members cannot be invited again 224ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > rejects an invalid or revoked invitation token 18ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > an organization always keeps at least one owner 6ms
+ ✓ tests/api/organizations.test.ts > organizations and invitations > lists members with roles 10ms
+ ✓ tests/api/projects.test.ts > projects > a project manager creates a project and it appears in the activity timeline 240ms
+ ✓ tests/api/projects.test.ts > projects > ignores an orgId in the body: the tenant always comes from the URL membership 10ms
+ ✓ tests/api/projects.test.ts > projects > members and auditors cannot create projects 100ms
+ ✓ tests/api/projects.test.ts > projects > validates input on the server 6ms
+ ✓ tests/api/projects.test.ts > projects > rejects a duplicate name in the same organization 7ms
+ ✓ tests/api/projects.test.ts > projects > detects a stale update (optimistic concurrency) 27ms
+ ✓ tests/api/projects.test.ts > projects > replays an Idempotency-Key instead of creating a duplicate 23ms
+ ✓ tests/api/projects.test.ts > projects > paginates with a stable cursor and filters 22ms
+ ✓ tests/api/openapi.test.ts > API documentation > serves the spec and Swagger UI 22ms
+ ✓ tests/api/openapi.test.ts > API documentation > every documented operation exists in the running API (docs match the code) 141ms
+ ✓ tests/api/platform.test.ts > operational endpoints > health, readiness and metrics respond 45ms
+ ✓ tests/api/platform.test.ts > operational endpoints > echoes a safe X-Request-Id and replaces an unsafe one 4ms
+ ✓ tests/api/platform.test.ts > operational endpoints > returns the standard error shape for unknown routes 3ms
+ ✓ tests/api/platform.test.ts > operational endpoints > hides internal errors: generic message, no stack trace 3ms
+ ✓ tests/api/platform.test.ts > operational endpoints > sets security headers and hides the framework 2ms
+ ✓ tests/unit/pure.test.ts > permissions > org_owner members:manage → true 2ms
+ ✓ tests/unit/pure.test.ts > permissions > project_manager projects:write → true 0ms
+ ✓ tests/unit/pure.test.ts > permissions > member projects:write → false 0ms
+ ✓ tests/unit/pure.test.ts > permissions > member tasks:write → true 0ms
+ ✓ tests/unit/pure.test.ts > permissions > member tasks:write_any → false 0ms
+ ✓ tests/unit/pure.test.ts > permissions > auditor audit:read → true 0ms
+ ✓ tests/unit/pure.test.ts > permissions > auditor tasks:write → false 0ms
+ ✓ tests/unit/pure.test.ts > permissions > project_manager audit:read → false 0ms
+ ✓ tests/unit/pure.test.ts > task state machine > does not allow skipping review backwards to todo from done 2ms
+ ✓ tests/unit/pure.test.ts > keyset pagination > round-trips a cursor and rejects garbage 3ms
+ ✓ tests/unit/pure.test.ts > keyset pagination > returns a next cursor only when there are more rows 1ms
+ ✓ tests/unit/pure.test.ts > GitHub integration helpers > finds closing and plain references for the org key only 1ms
+ ✓ tests/unit/pure.test.ts > GitHub integration helpers > verifies signatures in constant time and rejects tampering 1ms
+ ✓ tests/unit/pure.test.ts > notification planning > never notifies the person who caused the event, and never twice 1ms
+ ✓ tests/unit/pure.test.ts > notification planning > tells owners when a member joins 0ms
+ ✓ tests/unit/pure.test.ts > workflow conditions > matches on target status and priority 0ms
+ ✓ tests/unit/pure.test.ts > webhook safety > detects private addresses 0ms
+ ✓ tests/unit/pure.test.ts > webhook safety > signs timestamp and body together 1ms
+ ✓ tests/unit/pure.test.ts > webhook safety > cleans uploaded file names 0ms
+ ✓ tests/unit/pure.test.ts > outbound retries > retries server errors and timeouts but not client errors 0ms
+ ✓ tests/unit/pure.test.ts > configuration > fails fast with a readable message and no secret values 2ms
+
+ Test Files  11 passed (11)
+      Tests  97 passed (97)
+   Start at  15:59:15
+   Duration  18.81s (transform 647ms, setup 105ms, collect 7.16s, tests 7.84s, environment 2ms, prepare 855ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   89.32 |    81.19 |   89.62 |   89.32 |                   
+ src               |     100 |      100 |     100 |     100 |                   
+  app.ts           |     100 |      100 |     100 |     100 |                   
+ src/config        |     100 |      100 |     100 |     100 |                   
+  env.ts           |     100 |      100 |     100 |     100 |                   
+ src/db            |   31.81 |       80 |   66.66 |   31.81 |                   
+  migrate.ts       |       0 |        0 |       0 |       0 | 1-45              
+  pool.ts          |     100 |      100 |     100 |     100 |                   
+  reset-cli.ts     |       0 |      100 |     100 |       0 | 5-29              
+  tx.ts            |     100 |    83.33 |     100 |     100 | 15                
+ src/jobs          |   95.93 |    82.92 |    92.3 |   95.93 |                   
+  dispatcher.ts    |      80 |      100 |   66.66 |      80 | 30-33             
+  failed-jobs.ts   |     100 |    66.66 |     100 |     100 | 21                
+  processors.ts    |     100 |    63.63 |     100 |     100 | 17,27,48,89       
+  queues.ts        |     100 |      100 |     100 |     100 |                   
+  recipients.ts    |      94 |    88.23 |     100 |      94 | 35-37             
+ src/lib           |   98.31 |     87.8 |     100 |   98.31 |                   
+  activity.ts      |     100 |       80 |     100 |     100 | 23                
+  audit.ts         |     100 |       75 |     100 |     100 | 23,26             
+  context.ts       |     100 |       40 |     100 |     100 | 13,17             
+  crypto.ts        |     100 |      100 |     100 |     100 |                   
+  email.ts         |   86.66 |       50 |     100 |   86.66 | 29-30             
+  errors.ts        |     100 |      100 |     100 |     100 |                   
+  http-client.ts   |     100 |      100 |     100 |     100 |                   
+  http.ts          |     100 |      100 |     100 |     100 |                   
+  logger.ts        |     100 |        0 |     100 |     100 | 6                 
+  metrics.ts       |     100 |      100 |     100 |     100 |                   
+  pagination.ts    |     100 |      100 |     100 |     100 |                   
+  permissions.ts   |     100 |      100 |     100 |     100 |                   
+  realtime.ts      |      80 |    66.66 |     100 |      80 | 22-23             
+  redis.ts         |     100 |      100 |     100 |     100 |                   
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service-token.ts |     100 |      100 |     100 |     100 |                   
+ src/middleware    |   93.06 |    84.69 |   91.66 |   93.06 |                   
+  auth.ts          |   90.56 |    88.88 |      75 |   90.56 | 64-68             
+  error-handler.ts |   91.83 |     87.5 |     100 |   91.83 | 18,20,38-39       
+  idempotency.ts   |   93.47 |    77.77 |     100 |   93.47 | 33-34,46          
+  rate-limit.ts    |    91.3 |    55.55 |     100 |    91.3 | 29-30             
+  ...st-context.ts |     100 |      100 |     100 |     100 |                   
+  validate.ts      |     100 |    91.66 |     100 |     100 | 17                
+ ...dules/activity |     100 |    33.33 |     100 |     100 |                   
+  index.ts         |     100 |    33.33 |     100 |     100 | 29-33             
+ src/modules/admin |     100 |       75 |     100 |     100 |                   
+  routes.ts        |     100 |       75 |     100 |     100 | 29                
+ ...ules/analytics |   78.65 |      100 |     100 |   78.65 |                   
+  routes.ts        |   78.65 |      100 |     100 |   78.65 | ...,92-95,103-106 
+ ...es/attachments |    91.4 |    69.23 |     100 |    91.4 |                   
+  index.ts         |    91.4 |    69.23 |     100 |    91.4 | 60-67,118-120     
+ src/modules/audit |     100 |    33.33 |     100 |     100 |                   
+  index.ts         |     100 |    33.33 |     100 |     100 | 36-40             
+ src/modules/auth  |   98.65 |    80.24 |     100 |   98.65 |                   
+  controller.ts    |     100 |     90.9 |     100 |     100 | 7                 
+  repository.ts    |     100 |    78.57 |     100 |     100 | 21,36,81          
+  routes.ts        |     100 |    85.71 |     100 |     100 | 42                
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   96.96 |    79.48 |     100 |   96.96 | 106-109           
+  tokens.ts        |     100 |       70 |     100 |     100 | 38-45             
+ ...dules/comments |     100 |    70.83 |     100 |     100 |                   
+  index.ts         |     100 |    70.83 |     100 |     100 | ...57,63,79,95-96 
+ ...modules/events |   20.75 |      100 |       0 |   20.75 |                   
+  stream.ts        |   20.75 |      100 |       0 |   20.75 | 15-31,40-68       
+ ...modules/health |     100 |    72.72 |     100 |     100 |                   
+  docs.ts          |     100 |      100 |     100 |     100 |                   
+  routes.ts        |     100 |       70 |     100 |     100 | 31                
+ ...s/integrations |    94.5 |    73.33 |     100 |    94.5 |                   
+  github.ts        |    94.5 |    73.33 |     100 |    94.5 | 54-55,100-102     
+ ...es/invitations |   94.05 |    76.47 |      80 |   94.05 |                   
+  controller.ts    |    91.3 |    83.33 |      75 |    91.3 | 11-12             
+  repository.ts    |   81.81 |    66.66 |      80 |   81.81 | 15-22             
+  routes.ts        |     100 |       50 |     100 |     100 | 17                
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   96.93 |       80 |      80 |   96.93 | 84-86             
+ ...les/milestones |   83.01 |     87.5 |   66.66 |   83.01 |                   
+  index.ts         |   83.01 |     87.5 |   66.66 |   83.01 | ...,81-86,116-120 
+ .../notifications |   80.32 |      100 |     100 |   80.32 |                   
+  index.ts         |   80.32 |      100 |     100 |   80.32 | 41-46,64-69       
+ .../organizations |   82.65 |    70.37 |      80 |   82.65 |                   
+  controller.ts    |    86.2 |    83.33 |   83.33 |    86.2 | 28-31             
+  repository.ts    |      92 |    63.63 |      75 |      92 | 62-63,66-67       
+  routes.ts        |     100 |      100 |     100 |     100 |                   
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   65.33 |       70 |   83.33 |   65.33 | 55-64,69-84       
+ ...dules/projects |   99.41 |     92.1 |     100 |   99.41 |                   
+  controller.ts    |     100 |     87.5 |     100 |     100 | 14                
+  repository.ts    |     100 |      100 |     100 |     100 |                   
+  routes.ts        |     100 |      100 |     100 |     100 |                   
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   98.38 |    83.33 |     100 |   98.38 | 25                
+ src/modules/tasks |   93.84 |    85.21 |   95.83 |   93.84 |                   
+  controller.ts    |     100 |      100 |     100 |     100 |                   
+  repository.ts    |   94.49 |    80.95 |    90.9 |   94.49 | 166-171           
+  routes.ts        |     100 |      100 |     100 |     100 |                   
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   90.73 |    84.14 |     100 |   90.73 | ...61-162,169-172 
+ src/modules/teams |   66.36 |    69.23 |   53.84 |   66.36 |                   
+  controller.ts    |   66.66 |    66.66 |      50 |   66.66 | 8-9,16,19-22      
+  repository.ts    |   62.85 |       75 |      60 |   62.85 | 5-13,29-35        
+  routes.ts        |     100 |      100 |     100 |     100 |                   
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+  service.ts       |   54.05 |    66.66 |      50 |   54.05 | 23-29,33-42       
+ ...dules/webhooks |   91.01 |    82.92 |      80 |   91.01 |                   
+  delivery.ts      |   92.78 |    85.29 |      80 |   92.78 | 33-36,118-120     
+  routes.ts        |   88.88 |    71.42 |     100 |   88.88 | 30-32,82-89       
+ ...ules/workflows |   82.56 |    67.44 |     100 |   82.56 |                   
+  engine.ts        |   72.63 |    61.29 |     100 |   72.63 | ...,53-67,118-127 
+  routes.ts        |    87.5 |    83.33 |     100 |    87.5 | 22-24,94-102      
+  schemas.ts       |     100 |      100 |     100 |     100 |                   
+ src/types         |       0 |        0 |       0 |       0 |                   
+  express.d.ts     |       0 |        0 |       0 |       0 |                   
+-------------------|---------|----------|---------|---------|-------------------

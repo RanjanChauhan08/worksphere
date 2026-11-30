@@ -1,0 +1,9 @@
+/tmp/bk/worksphere-20261130T153720Z.dump: OK
+NOTICE:  database "worksphere_restore_check" does not exist, skipping
+migrations=3
+organizations=2
+users=6
+projects=2
+tasks=6
+audit_events=3
+Restore into worksphere_restore_check verified. To switch over, stop the app, rename databases, start the app.

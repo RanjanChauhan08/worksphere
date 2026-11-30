@@ -1,0 +1,4 @@
+    events  file MB  seconds   events/s  peak MB  open tasks
+     90000      6.3      3.1      29026     0.16           0
+    300000     21.5     9.55      31406     0.16           0
+    900000     65.2    28.08      32045     0.18           0
