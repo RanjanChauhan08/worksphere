@@ -53,7 +53,11 @@ if (ONLY !== 'video') {
   const ctx = await browser.newContext(desktop);
   const page = await ctx.newPage();
   await login(page, 'owner@acme.test');
-  await page.getByText(/open ·/).first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  await page
+    .getByText(/open ·/)
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
   await shot(page, '04-owner-overview-workload-and-activity');
   await page.getByRole('link', { name: 'Members' }).click();
   await page.getByRole('heading', { level: 1, name: 'Members' }).waitFor();
@@ -82,7 +86,10 @@ if (ONLY !== 'video') {
   await page.goto('/manager');
   await page.getByRole('link', { name: 'Website relaunch' }).click();
   await page.getByRole('heading', { level: 1, name: 'Website relaunch' }).waitFor();
-  await page.getByText(/% complete/).waitFor({ timeout: 10_000 }).catch(() => undefined);
+  await page
+    .getByText(/% complete/)
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
   await shot(page, '10-project-detail-with-health-from-analytics');
   await page.getByRole('link', { name: /Accessibility review/ }).click();
   await page.getByRole('form', { name: 'Edit task' }).waitFor();
@@ -155,7 +162,8 @@ if (ONLY !== 'screenshots') {
       if (!el) {
         el = document.createElement('div');
         el.id = 'demo-caption';
-        el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font:600 18px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+        el.style.cssText =
+          'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font:600 18px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.3)';
         document.body.appendChild(el);
       }
       el.textContent = t;
@@ -204,7 +212,10 @@ if (ONLY !== 'screenshots') {
 
   await signIn('member@acme.test', 'Team member');
   await caption('The assignment arrived as a notification (background job)');
-  await page.getByRole('link', { name: /Prepare welcome pack/ }).first().click();
+  await page
+    .getByRole('link', { name: /Prepare welcome pack/ })
+    .first()
+    .click();
   await page.getByRole('form', { name: 'Edit task' }).waitFor();
   await caption('Move the task forward; the server enforces the state machine');
   await page.getByLabel('Status', { exact: true }).selectOption('in_progress');
